@@ -1,0 +1,19 @@
+# Python package of web-renderer for installs without Nix (Windows, macOS, other Linux): `uv tool install git+https://github.com/Santuzius/agent-browser-nix` gives the `web-renderer` command. Nix builds it from web-renderer.nix instead.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "web-renderer"
+version = "1.0.0"
+description = "Read web pages that plain fetchers cannot, as Markdown; command line and MCP server"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["playwright", "pypdf", "websockets"]
+
+[project.scripts]
+web-renderer = "web_renderer.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/web_renderer"]

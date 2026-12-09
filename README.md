@@ -12,6 +12,17 @@ nix run github:Santuzius/agent-browser-nix -- https://example.com
 nix run github:Santuzius/agent-browser-nix#agent-browser
 ```
 
+## Without Nix (Windows, macOS, other Linux)
+
+`web-renderer` also runs as a plain Python package. With [uv](https://docs.astral.sh/uv/getting-started/installation/) and git installed:
+
+```sh
+uv tool install git+https://github.com/Santuzius/agent-browser-nix
+claude mcp add --scope user web-renderer -- web-renderer mcp
+```
+
+The first start downloads Playwright's Chromium (about 130 MB, to Playwright's default cache); progress goes to stderr. `agent-browser` and the Home Manager module are Linux only, so pages behind a bot check (Cloudflare) come back as the check page with a note saying so: the agent then tells you to open the page in your own browser.
+
 ## Home Manager module
 
 ```nix
@@ -63,6 +74,7 @@ claude mcp add --scope user web-renderer -- web-renderer mcp
 | Path | Content |
 |---|---|
 | `flake.nix`, `module.nix` | packages and Home Manager module |
+| `pyproject.toml` | Python package for installs without Nix |
 | `agent-browser.nix`, `agent-browser.sh` | `agent-browser` |
 | `web-renderer.nix` | `web-renderer`: the package below with nixpkgs' Python, Playwright, its Chromium and pypdf |
 | `src/web_renderer/__main__.py` | entry point: `mcp` starts the MCP server, anything else the command line |

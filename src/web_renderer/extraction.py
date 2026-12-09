@@ -23,7 +23,7 @@ def js_lib(name):
         CACHE.mkdir(parents=True, exist_ok=True)
         with urllib.request.urlopen(JS_LIBS[name], timeout=30) as r:
             path.write_bytes(r.read())
-    return path.read_text()
+    return path.read_text(encoding="utf-8")
 
 
 def extractor_scripts():

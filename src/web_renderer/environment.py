@@ -1,6 +1,7 @@
-"""Python environment of the web renderer: re-run under nixpkgs' Python with Playwright, its Chromium and pypdf when started without them (straight from the checkout instead of the installed `web-renderer` command)."""
+"""Python environment of the web renderer. With Nix: re-run under nixpkgs' Python with Playwright, its Chromium and pypdf when started without them (straight from the checkout instead of the installed `web-renderer` command). Without Nix (Windows, macOS, other Linux): use the Playwright installed with the package and download its Chromium on first start."""
 
 import os
+import shutil
 import subprocess
 import sys
 
@@ -13,8 +14,12 @@ def ensure_playwright():
         import playwright  # noqa: F401
         if os.environ.get("PLAYWRIGHT_BROWSERS_PATH"):
             return
+        if not shutil.which("nix"):
+            ensure_chromium()
+            return
     except ImportError:
-        pass
+        if not shutil.which("nix"):
+            sys.exit("web-renderer: Playwright is missing; install web-renderer as a package (see 'Without Nix' in the README)")
     if os.environ.get("WEB_RENDERER_BOOTSTRAPPED"):
         sys.exit("web-renderer: Playwright still missing after bootstrapping through nix")
     paths = subprocess.run(["nix", "build", "--no-link", "--print-out-paths", "--impure", "--expr", NIX_ENV], capture_output=True, text=True)
@@ -25,3 +30,13 @@ def ensure_playwright():
     package_parent = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
     env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=browsers, WEB_RENDERER_BOOTSTRAPPED="1", PYTHONPATH=package_parent)
     os.execve(f"{pyenv}/bin/python3", [f"{pyenv}/bin/python3", "-m", "web_renderer", *sys.argv[1:]], env)
+
+
+def ensure_chromium():
+    """Download Playwright's Chromium unless it is already there. Its progress goes to stderr, since stdout carries the MCP protocol."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        if os.path.exists(p.chromium.executable_path):
+            return
+    print("web-renderer: downloading Playwright's Chromium (once)", file=sys.stderr)
+    subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], stdout=sys.stderr, check=True)

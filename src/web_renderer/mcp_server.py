@@ -325,8 +325,13 @@ async def handle(msg):
 
 async def serve():
     loop = asyncio.get_running_loop()
-    reader = asyncio.StreamReader(limit=16 * 1024 * 1024)
-    await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin)
+    if sys.platform == "win32":
+        # Windows' event loop cannot read the stdin pipe asynchronously; a thread reads it line by line instead.
+        readline = lambda: asyncio.to_thread(sys.stdin.buffer.readline)
+    else:
+        reader = asyncio.StreamReader(limit=16 * 1024 * 1024)
+        await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin)
+        readline = reader.readline
     write_lock = asyncio.Lock()
     tasks = set()
 
@@ -338,7 +343,7 @@ async def serve():
                 sys.stdout.flush()
 
     # Each request runs as its own task, so a slow render does not hold up the next call; replies go out in completion order, matched by id.
-    while line := await reader.readline():
+    while line := await readline():
         try:
             msg = json.loads(line)
         except json.JSONDecodeError:

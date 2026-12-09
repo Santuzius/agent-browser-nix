@@ -7,6 +7,9 @@ from .environment import ensure_playwright
 
 
 def main():
+    # MCP messages and Markdown are UTF-8; Windows would otherwise use its legacy code page for pipes.
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdin.reconfigure(encoding="utf-8")
     ensure_playwright()
     if sys.argv[1:2] == ["mcp"]:
         from .mcp_server import serve
@@ -16,4 +19,5 @@ def main():
         cli_main()
 
 
-main()
+if __name__ == "__main__":
+    main()
