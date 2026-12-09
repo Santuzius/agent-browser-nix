@@ -21,7 +21,7 @@ uv tool install git+https://github.com/Santuzius/agent-browser-nix
 claude mcp add --scope user web-renderer -- web-renderer mcp
 ```
 
-The first start downloads Playwright's Chromium (about 130 MB, to Playwright's default cache); progress goes to stderr. `agent-browser` and the Home Manager module are Linux only, so pages behind a bot check (Cloudflare) come back as the check page with a note saying so: the agent then tells you to open the page in your own browser.
+The first start downloads Playwright's Chromium (about 200 MB, to Playwright's default cache) in the background; progress goes to stderr, and the first page waits until it is done. `agent-browser` and the Home Manager module are Linux only, so pages behind a bot check (Cloudflare) come back as the check page with a note saying so: the agent then tells you to open the page in your own browser.
 
 ## Home Manager module
 

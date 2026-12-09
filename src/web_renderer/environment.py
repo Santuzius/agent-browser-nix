@@ -1,9 +1,10 @@
-"""Python environment of the web renderer. With Nix: re-run under nixpkgs' Python with Playwright, its Chromium and pypdf when started without them (straight from the checkout instead of the installed `web-renderer` command). Without Nix (Windows, macOS, other Linux): use the Playwright installed with the package and download its Chromium on first start."""
+"""Python environment of the web renderer. With Nix: re-run under nixpkgs' Python with Playwright, its Chromium and pypdf when started without them (straight from the checkout instead of the installed `web-renderer` command). Without Nix (Windows, macOS, other Linux): use the Playwright installed with the package and download its Chromium on first start (in the background for the MCP server)."""
 
 import os
 import shutil
 import subprocess
 import sys
+import threading
 
 NIX_ENV = 'let p = import (builtins.getFlake "nixpkgs") {}; in [ (p.python3.withPackages (ps: [ ps.playwright ps.pypdf ps.websockets ])) p.playwright-driver.browsers ]'
 
@@ -15,7 +16,11 @@ def ensure_playwright():
         if os.environ.get("PLAYWRIGHT_BROWSERS_PATH"):
             return
         if not shutil.which("nix"):
-            ensure_chromium()
+            if sys.argv[1:2] == ["mcp"]:
+                # The client gives up if the server does not answer within about 30 s, and the download takes longer: answer at once and let the first render wait.
+                start_chromium_download()
+            else:
+                ensure_chromium()
             return
     except ImportError:
         if not shutil.which("nix"):
@@ -32,6 +37,28 @@ def ensure_playwright():
     os.execve(f"{pyenv}/bin/python3", [f"{pyenv}/bin/python3", "-m", "web_renderer", *sys.argv[1:]], env)
 
 
+_download = {"thread": None, "error": None}
+
+
+def start_chromium_download():
+    """Run `ensure_chromium` in a background thread; `wait_for_chromium` blocks until it is done."""
+    def run():
+        try:
+            ensure_chromium()
+        except Exception as error:  # noqa: BLE001 - reported on the first render
+            _download["error"] = error
+    _download["thread"] = threading.Thread(target=run, daemon=True)
+    _download["thread"].start()
+
+
+def wait_for_chromium():
+    """Block until a download started by `start_chromium_download` has finished; raise its error, if any."""
+    if _download["thread"] is not None:
+        _download["thread"].join()
+    if _download["error"] is not None:
+        raise RuntimeError(f"web-renderer: downloading Playwright's Chromium failed: {_download['error']}")
+
+
 def ensure_chromium():
     """Download Playwright's Chromium unless it is already there. Its progress goes to stderr, since stdout carries the MCP protocol."""
     from playwright.sync_api import sync_playwright
@@ -39,4 +66,5 @@ def ensure_chromium():
         if os.path.exists(p.chromium.executable_path):
             return
     print("web-renderer: downloading Playwright's Chromium (once)", file=sys.stderr)
-    subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], stdout=sys.stderr, check=True)
+    # stdin from DEVNULL: on Windows a child that inherits the MCP pipe hangs at start while the server thread blocks in a read on it.
+    subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], stdin=subprocess.DEVNULL, stdout=sys.stderr, check=True)

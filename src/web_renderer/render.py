@@ -73,6 +73,8 @@ class Renderer:
         async with self.lock:
             if self.browser is None or not self.browser.is_connected():
                 from playwright.async_api import async_playwright
+                from .environment import wait_for_chromium
+                await asyncio.to_thread(wait_for_chromium)
                 if self.pw is None:
                     self.pw = await async_playwright().start()
                 self.browser = await self.pw.chromium.launch(args=["--disable-gpu", "--disable-dev-shm-usage"])
