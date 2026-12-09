@@ -27,7 +27,7 @@ async def render(chromium, url, link_keys=None, **opts):
                 try:
                     title, final_url, body, modes, links[:] = await agent_vivaldi.render(url, o, notes)
                 except Exception as e:
-                    notes.append(f"agent browser failed ({str(e).splitlines()[0]}); returning the bot-check page. Try the browser MCP")
+                    notes.append(f"agent browser failed ({str(e).splitlines()[0]}); returning the bot-check page. Try the browser MCP if there is one, else tell the user that this page needs a look in their own browser")
     return finish(title, final_url, body, modes, links, rows, o, notes, link_keys)
 
 

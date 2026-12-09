@@ -12,6 +12,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import urllib.request
 
 import websockets
@@ -43,7 +44,10 @@ def ws_url():
         return version()
     except OSError:
         launcher = os.environ.get("AGENT_BROWSER") or shutil.which("agent-browser")
-        launcher = [launcher] if launcher else ["bash", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "agent-browser.sh")]
+        script = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "agent-browser.sh")
+        if not launcher and (sys.platform != "linux" or not os.path.exists(script)):
+            raise RuntimeError(f"no agent browser on this system (agent-browser runs on Linux only, and nothing listens on DevTools port {PORT})")
+        launcher = [launcher] if launcher else ["bash", script]
         subprocess.run(launcher, check=True, timeout=30, capture_output=True)
         return version()
 
